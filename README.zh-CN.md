@@ -79,8 +79,9 @@ nlm login --check
 ## 致谢与声明
 
 MCP 服务器来自 [jacob-bd/gemini-notebook-mcp-cli](https://github.com/jacob-bd/gemini-notebook-mcp-cli)（MIT）。
+插件图标取自 [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Gemini_Notebook_logo.svg) 的 Gemini Notebook 官方标志（标注为公有领域），仅保留图形部分并重新裁成方形。
 更多 DSH 插件：[awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) · [`dsh-plugin` 话题](https://github.com/topics/dsh-plugin)。
-NotebookLM 与 Gemini 是 Google LLC 的商标；本项目与 Google、DeepSeek 无关。上游使用未公开的 API，风险自负。
+NotebookLM、Gemini 与 Gemini Notebook 标志均为 Google LLC 的商标；本项目与 Google、DeepSeek 无关。上游使用未公开的 API，风险自负。
 
 ## 许可证
 

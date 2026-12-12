@@ -232,15 +232,16 @@ Repository layout:
 | `package.json` | Bundle manifest (`dsh.bundle.patch`) |
 | `cordis.patch.yml` | Inserts the MCP client row |
 | `locale/*.json` | Title and description shown in DSH Plugin Manager |
-| `icon.svg` | Plugin icon |
+| `icon.svg` | Plugin icon — the official Gemini Notebook logomark (symbol only, re-framed as a square) |
 
 ## Credits and disclaimer
 
 - MCP server and CLI: [jacob-bd/gemini-notebook-mcp-cli](https://github.com/jacob-bd/gemini-notebook-mcp-cli) (MIT).
 - Agent harness: [deepseek-ai/deepseek-harness](https://github.com/deepseek-ai/deepseek-harness).
+- Plugin icon: the Gemini Notebook logomark from [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Gemini_Notebook_logo.svg) (tagged public domain), cropped to the symbol and re-framed as a square.
 - More DSH plugins: [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) · [GitHub topic `dsh-plugin`](https://github.com/topics/dsh-plugin).
 
-NotebookLM and Gemini are trademarks of Google LLC. This project is not affiliated with Google or DeepSeek. The
+NotebookLM, Gemini and the Gemini Notebook logo are trademarks of Google LLC. This project is not affiliated with Google or DeepSeek. The
 upstream server uses undocumented APIs that may change, and use may not match Google's Terms of Service. Use it at your own risk.
 
 ## License
