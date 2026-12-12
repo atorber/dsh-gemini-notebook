@@ -1,0 +1,15 @@
+- insert:
+    - id: gemini-notebook
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: gemini-notebook
+        transport: stdio
+        # Resolved from PATH on every platform; no machine-specific path is baked in.
+        command: notebooklm-mcp
+        args: ['--transport', 'stdio']
+        env:
+          NOTEBOOKLM_HL: en
+          NOTEBOOKLM_QUERY_TIMEOUT: '150'
+        # Queries take up to 120 s by default; research/studio waits can be longer.
+        toolCallTimeoutMs: 180000
+        failOnStartupError: true

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Gemini Notebook",
+    "description": "通过本地 notebooklm-mcp-cli 服务连接 Gemini Notebook（NotebookLM）：笔记本、来源、基于来源的问答、研究、Studio 音频/视频/幻灯片、笔记、分享和下载。需要 PATH 中有 notebooklm-mcp 并先执行一次 nlm login；提问与笔记本内容会发送到 Google。工具以 mcp__gemini-notebook__* 形式提供，停用插件后即消失。"
+  }
+}

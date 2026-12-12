@@ -1,0 +1,47 @@
+{
+  "name": "dsh-gemini-notebook",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "DeepSeek Harness (DSH) plugin bundle: Gemini Notebook / Google NotebookLM MCP server (notebooklm-mcp-cli) with 55 tools for notebooks, sources, research, Studio artifacts, notes, sharing and downloads.",
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "dsh-bundle",
+    "cordis",
+    "mcp",
+    "model-context-protocol",
+    "notebooklm",
+    "notebooklm-mcp",
+    "gemini-notebook",
+    "google-notebooklm",
+    "ai-agents"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/atorber/dsh-gemini-notebook#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/atorber/dsh-gemini-notebook.git"
+  },
+  "bugs": {
+    "url": "https://github.com/atorber/dsh-gemini-notebook/issues"
+  },
+  "exports": {
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

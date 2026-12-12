@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Gemini Notebook",
+    "description": "Connects Gemini Notebook (NotebookLM) through a local notebooklm-mcp-cli server: notebooks, sources, grounded queries, research, Studio audio/video/slides, notes, sharing, and downloads. Requires notebooklm-mcp on PATH and a one-time nlm login; queries and notebook content are sent to Google. Tools appear as mcp__gemini-notebook__* and disappear when the plugin is disabled."
+  }
+}
