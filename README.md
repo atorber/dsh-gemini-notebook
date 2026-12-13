@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="icon.svg" width="96" height="96" alt="Gemini Notebook for DeepSeek Harness">
+  <img src="icon.svg" width="96" height="96" alt="DSH Gemini Notebook插件">
 </p>
 
-<h1 align="center">Gemini Notebook (NotebookLM) MCP plugin for DeepSeek Harness</h1>
+<h1 align="center">DSH Gemini Notebook插件</h1>
 
 <p align="center">
-  <b>Use Google NotebookLM / Gemini Notebook from the DeepSeek Harness (DSH) agent</b><br>
-  55 tools for notebooks, sources, grounded Q&amp;A, web research, audio podcasts, video, slides, quizzes and more.
+  <b>在 DeepSeek Harness（DSH）智能体里使用 Google NotebookLM / Gemini Notebook</b><br>
+  55 个工具：笔记本、来源、基于来源的问答、网络研究、音频播客、视频、幻灯片、测验等。
 </p>
 
 <p align="center">
@@ -17,142 +17,136 @@
 </p>
 
 <p align="center">
-  English | <a href="README.zh-CN.md">简体中文</a>
+  简体中文 | <a href="README.en.md">English</a>
 </p>
 
 ---
 
-**dsh-gemini-notebook** is a [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) plugin bundle (a "dsh plugin") that connects the
-[Gemini Notebook / NotebookLM MCP server](https://github.com/jacob-bd/gemini-notebook-mcp-cli)
-(`notebooklm-mcp-cli`) to the DSH agent. Once it's installed, you can ask DSH things like
-*"create a notebook about quantum computing, add these three URLs and generate a podcast"*
-and the agent does it through Gemini Notebook (formerly Google NotebookLM).
+**dsh-gemini-notebook** 是一个 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 插件包（DSH 插件 / bundle），
+它把 [Gemini Notebook / NotebookLM MCP 服务器](https://github.com/jacob-bd/gemini-notebook-mcp-cli)（`notebooklm-mcp-cli`）接入 DSH 智能体。
+装好之后，你可以直接对 DSH 说
+*「建一个关于量子计算的笔记本，把这三个链接加进去，再生成一期播客」*，
+智能体就会通过 Gemini Notebook（原 Google NotebookLM）把它做完。
 
-It contains configuration only, with no code of its own. It uses DSH's built-in MCP client, `@deepseek-ai/dsh-mcp-client`, to start
-the `notebooklm-mcp` server over stdio. The server's tools then appear in DSH as
-`mcp__gemini-notebook__<tool>`.
+本插件只含配置，不含代码：它用 DSH 内置的 MCP 客户端 `@deepseek-ai/dsh-mcp-client` 以 stdio 方式启动
+`notebooklm-mcp` 服务器，服务器的工具在 DSH 中显示为 `mcp__gemini-notebook__<tool>`。
 
-## Contents
+## 目录
 
-- [What is DeepSeek Harness?](#what-is-deepseek-harness)
-- [Features](#features)
-- [Requirements](#requirements)
-- [Installation](#installation)
-- [Usage examples](#usage-examples)
-- [Available tools](#available-tools)
-- [Configuration](#configuration)
-- [Troubleshooting](#troubleshooting)
-- [FAQ](#faq)
-- [How it works](#how-it-works)
-- [Credits and disclaimer](#credits-and-disclaimer)
+- [什么是 DeepSeek Harness？](#什么是-deepseek-harness)
+- [功能](#功能)
+- [环境要求](#环境要求)
+- [安装](#安装)
+- [使用示例](#使用示例)
+- [可用工具](#可用工具)
+- [配置](#配置)
+- [故障排查](#故障排查)
+- [常见问题](#常见问题)
+- [工作原理](#工作原理)
+- [致谢与声明](#致谢与声明)
 
-## What is DeepSeek Harness?
+## 什么是 DeepSeek Harness？
 
-[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (**DSH**) is DeepSeek's
-AI agent harness. Its motto is *"Everything is a Plugin."* It runs as a Desktop app, a
-Web GUI (`dsh web`), a headless CLI, an ACP server or an SDK. Every capability,
-including tools, UI panels, models, skills and MCP connections, is a
-[Cordis](https://github.com/topics/cordis) plugin. Plugins are composed into **profiles**
-from **bundles**: npm-style packages that declare a `cordis.patch.yml`.
+[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（**DSH**）是 DeepSeek 的 AI 智能体框架，
+口号是「Everything is a Plugin（一切皆插件）」。它可以以桌面应用、Web 界面（`dsh web`）、无头 CLI、ACP 服务器或 SDK 的形式运行。
+工具、界面面板、模型、技能和 MCP 连接等每一种能力都是 [Cordis](https://github.com/topics/cordis) 插件；
+插件以 **bundle**（声明 `cordis.patch.yml` 的 npm 风格包）为单位组合成 **profile**。
 
-This repository is one of those bundles. It adds Gemini Notebook as an MCP tool provider to your
-DSH profile.
+本仓库就是这样一个 bundle：它把 Gemini Notebook 作为 MCP 工具提供方加入你的 DSH profile。
 
-## Features
+## 功能
 
-- 📚 **Notebooks**: list, create, rename, describe and delete Gemini Notebook notebooks.
-- 🔗 **Sources**: add URLs, YouTube videos, pasted text, Google Drive docs and local files (PDF, DOCX, audio, images and more); read raw source text; sync stale Drive sources.
-- 💬 **Grounded Q&A**: ask questions answered only from your sources, with citations. Queries can also run across several notebooks. Chats stay in the NotebookLM web history.
-- 🔎 **Research**: fast or deep web research and Google Drive search, with import of the sources it finds.
-- 🎙️ **Studio**: generate Audio Overviews (podcasts), video overviews, slide decks, infographics, reports, quizzes, flashcards, mind maps, data tables and interactive reports, then download them.
-- 🗂️ **Organization**: notes, source labels, collections, tags, aliases, batch operations and multi-step pipelines.
-- 🤝 **Sharing**: public links and collaborator invites.
-- 👤 **Accounts**: multiple Google profiles, usage quota checks and NotebookLM Enterprise.
+- 📚 **笔记本**：列出、创建、重命名、生成摘要、删除 Gemini Notebook 笔记本。
+- 🔗 **来源**：添加 URL、YouTube 视频、粘贴的文本、Google Drive 文档和本地文件（PDF、DOCX、音频、图片等）；读取来源原文；同步过期的 Drive 来源。
+- 💬 **基于来源的问答**：只依据你的来源作答并附引用，也可以跨多个笔记本查询。对话保留在 NotebookLM 网页版的历史记录里。
+- 🔎 **研究**：快速或深度网络研究、Google Drive 搜索，并导入找到的来源。
+- 🎙️ **Studio**：生成音频概览（播客）、视频概览、幻灯片、信息图、报告、测验、闪卡、思维导图、数据表和交互式报告，并下载。
+- 🗂️ **整理**：笔记、来源标签、集合、标签、别名、批量操作和多步流水线。
+- 🤝 **分享**：公开链接和协作者邀请。
+- 👤 **账号**：多个 Google 账号、用量配额查询、NotebookLM 企业版。
 
-## Requirements
+## 环境要求
 
-| Requirement | Notes |
+| 要求 | 说明 |
 |---|---|
-| [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) | Desktop app or `dsh web`, with a profile that includes Plugin Manager (the default ones do) |
-| [`uv`](https://docs.astral.sh/uv/) | Used to install the Python MCP server |
-| [`notebooklm-mcp-cli`](https://pypi.org/project/notebooklm-mcp-cli/) | Provides the `nlm` CLI and the `notebooklm-mcp` server |
-| A Google account | With access to [Gemini Notebook / NotebookLM](https://notebooklm.google.com) |
+| [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) | 桌面应用或 `dsh web`，profile 中需包含插件管理器（默认 profile 已包含） |
+| [`uv`](https://docs.astral.sh/uv/) | 用于安装 Python MCP 服务器 |
+| [`notebooklm-mcp-cli`](https://pypi.org/project/notebooklm-mcp-cli/) | 提供 `nlm` 命令行和 `notebooklm-mcp` 服务器 |
+| Google 账号 | 能访问 [Gemini Notebook / NotebookLM](https://notebooklm.google.com) |
 
-Tested with DeepSeek Harness `0.2.3-alpha.4` (`dsh web`) on Windows and `notebooklm-mcp-cli` `0.19.2`.
+已在 Windows 上的 DeepSeek Harness `0.2.3-alpha.4`（`dsh web`）和 `notebooklm-mcp-cli` `0.19.2` 上验证。
 
-## Installation
+## 安装
 
-### 1. Install and sign in to the MCP server
+### 1. 安装 MCP 服务器并登录
 
 ```bash
-uv tool install notebooklm-mcp-cli   # installs nlm + notebooklm-mcp into ~/.local/bin
-nlm login                            # opens a browser; sign in to Google once
-nlm login --check                    # should print "Authentication valid!"
+uv tool install notebooklm-mcp-cli   # 把 nlm 和 notebooklm-mcp 装到 ~/.local/bin
+nlm login                            # 打开浏览器，登录一次 Google
+nlm login --check                    # 应输出 "Authentication valid!"
 ```
 
-`uv tool install` puts both commands in `~/.local/bin` (`%USERPROFILE%\.local\bin` on Windows).
-Any other install method works as long as `notebooklm-mcp` ends up on `PATH`; the plugin starts
-the server with the plain command `notebooklm-mcp`, so no path is hard-coded.
+`uv tool install` 会把两个命令放到 `~/.local/bin`（Windows 上是 `%USERPROFILE%\.local\bin`）。
+用其他方式安装也可以，只要 `notebooklm-mcp` 最终在 `PATH` 上即可；插件用裸命令 `notebooklm-mcp` 启动服务器，不写死任何路径。
 
-### 2. Install the DSH plugin bundle
+### 2. 安装 DSH 插件包
 
-**Option A: ask the DSH agent**, in a session where the agent has the `plugin_manager` tool (for example Creator mode):
+**方式 A：让 DSH 智能体安装**（会话中需有 `plugin_manager` 工具，例如 Creator 模式）：
 
-> Install the DSH bundle from github:atorber/dsh-gemini-notebook
+> 安装 DSH bundle：github:atorber/dsh-gemini-notebook
 
-**Option B: Plugins page.** Open **Plugins** in the DSH sidebar, choose install and enter
-`github:atorber/dsh-gemini-notebook`.
+**方式 B：插件页面**。在 DSH 侧边栏打开 **Plugins（插件）**，选择安装并填入 `github:atorber/dsh-gemini-notebook`。
 
-**Option C: from a local clone**, which lets you edit the config before installing:
+**方式 C：从本地克隆安装**，方便先改配置再装：
 
 ```bash
 git clone https://github.com/atorber/dsh-gemini-notebook.git
 ```
 
-Then ask the DSH agent: *"Install the bundle at /absolute/path/to/dsh-gemini-notebook"*.
+然后对智能体说：*「安装这个目录的 bundle：/绝对路径/dsh-gemini-notebook」*。
 
-With hot reload (the default), the tools appear right away and no restart is needed.
+默认开启热重载，工具会立即出现，无需重启。
 
-### 3. Verify
+### 3. 验证
 
-Ask the agent: *"Call gemini-notebook server_info and list my notebooks."*
-`server_info` should report `auth_status: configured` and 55 visible tools.
+让智能体：*「调用 gemini-notebook 的 server_info，并列出我的笔记本」*。
+`server_info` 应显示 `auth_status: configured` 和 55 个可见工具。
 
-## Usage examples
+## 使用示例
 
-Talk to the DSH agent in plain language:
+用自然语言和 DSH 智能体说：
 
-- "List my Gemini Notebook notebooks."
-- "Create a notebook called *AI Strategy Research* and add https://example.com/article as a source."
-- "Do deep research on *cloud marketplace trends* and import the cited sources."
-- "What are the key findings in my *Product Research* notebook? Cite the sources."
-- "Generate a deep-dive audio podcast from this notebook and download it when it's ready."
-- "Make a 10-question hard quiz and a study guide from my lecture notes notebook."
-- "Create a slide deck, then revise slide 3 to be more concise."
-- "Which Google Drive sources in this notebook are out of date? Sync them."
+- 「列出我的 Gemini Notebook 笔记本」
+- 「创建名为『AI 战略研究』的笔记本，并添加 https://example.com/article 作为来源」
+- 「对『云市场趋势』做深度研究，并导入被引用的来源」
+- 「我的『产品研究』笔记本里有哪些关键发现？请标注来源」
+- 「用这个笔记本生成一期深度音频播客，完成后下载」
+- 「根据课堂笔记笔记本生成 10 道难题测验和一份学习指南」
+- 「生成一份幻灯片，然后把第 3 页改得更简洁」
+- 「这个笔记本里哪些 Google Drive 来源过期了？同步一下」
 
-## Available tools
+## 可用工具
 
-The tools are exposed as `mcp__gemini-notebook__<name>`.
+工具以 `mcp__gemini-notebook__<name>` 形式提供。
 
-| Group | Tools |
+| 分组 | 工具 |
 |---|---|
-| Notebooks | `notebook_list`, `notebook_get`, `notebook_describe`, `notebook_create`, `notebook_rename`, `notebook_delete` |
-| Sources | `source_add`, `source_list_drive`, `source_describe`, `source_get_content`, `source_rename`, `source_sync_drive`, `source_delete` |
-| Chat & query | `notebook_query`, `notebook_query_start`, `notebook_query_status`, `chat_configure`, `chat_list`, `chat_get`, `chat_export`, `cross_notebook_query` |
+| 笔记本 | `notebook_list`, `notebook_get`, `notebook_describe`, `notebook_create`, `notebook_rename`, `notebook_delete` |
+| 来源 | `source_add`, `source_list_drive`, `source_describe`, `source_get_content`, `source_rename`, `source_sync_drive`, `source_delete` |
+| 对话与查询 | `notebook_query`, `notebook_query_start`, `notebook_query_status`, `chat_configure`, `chat_list`, `chat_get`, `chat_export`, `cross_notebook_query` |
 | Studio | `studio_create`, `studio_status`, `studio_revise`, `studio_delete`, `report`, `download_artifact`, `download_all_artifacts`, `export_artifact` |
-| Research | `research_start`, `research_status`, `research_import` |
-| Notes | `note`, `chat_save_to_note` |
-| Organization | `label`, `tag`, `collection_list`, `collection_create`, `collection_edit`, `collection_set_emoji`, `collection_delete` |
-| Automation | `batch`, `pipeline` |
-| Sharing | `notebook_share_status`, `notebook_share_public`, `notebook_share_invite`, `notebook_share_batch` |
-| Account | `profile`, `alias`, `refresh_auth`, `save_auth_tokens`, `usage_get`, `server_info` |
+| 研究 | `research_start`, `research_status`, `research_import` |
+| 笔记 | `note`, `chat_save_to_note` |
+| 整理 | `label`, `tag`, `collection_list`, `collection_create`, `collection_edit`, `collection_set_emoji`, `collection_delete` |
+| 自动化 | `batch`, `pipeline` |
+| 分享 | `notebook_share_status`, `notebook_share_public`, `notebook_share_invite`, `notebook_share_batch` |
+| 账号 | `profile`, `alias`, `refresh_auth`, `save_auth_tokens`, `usage_get`, `server_info` |
 
-Destructive tools such as `notebook_delete`, `source_delete`, `studio_delete` and sharing do nothing unless `confirm=True` is passed. Studio generation also asks for confirmation.
+`notebook_delete`、`source_delete`、`studio_delete` 和分享类等破坏性工具，除非传入 `confirm=True`，否则不会执行。Studio 生成也会先请求确认。
 
-## Configuration
+## 配置
 
-All settings are in [`cordis.patch.yml`](cordis.patch.yml):
+所有设置都在 [`cordis.patch.yml`](cordis.patch.yml)：
 
 ```yaml
 - insert:
@@ -161,7 +155,7 @@ All settings are in [`cordis.patch.yml`](cordis.patch.yml):
       config:
         serverName: gemini-notebook
         transport: stdio
-        command: notebooklm-mcp   # resolved from PATH on every platform
+        command: notebooklm-mcp   # 各平台都从 PATH 查找
         args: ['--transport', 'stdio']
         env:
           NOTEBOOKLM_HL: en
@@ -170,80 +164,82 @@ All settings are in [`cordis.patch.yml`](cordis.patch.yml):
         failOnStartupError: true
 ```
 
-Common changes:
+常见改动：
 
-| Goal | Change |
+| 目的 | 改动 |
 |---|---|
-| **Reduce context usage** (55 tool schemas go with every request) | Add `NOTEBOOKLM_DISABLED_GROUPS: studio,sharing,research` under `env` |
-| Hide or show single tools | `NOTEBOOKLM_DISABLED_TOOLS` / `NOTEBOOKLM_ENABLED_TOOLS` |
-| Run without installing (via `uvx`) | `command: uvx`, `args: ['--from', 'notebooklm-mcp-cli', 'notebooklm-mcp']` |
-| Binary not on `PATH` | Set `command` to its full path: the output of `which notebooklm-mcp` (`where notebooklm-mcp` on Windows) |
-| Download folder for artifacts | `NOTEBOOKLM_DOWNLOAD_DIR: /path/to/dir` |
-| Language of the interface and generated artifacts | `NOTEBOOKLM_HL: de` (any BCP-47 tag, for example `es-419`) |
-| NotebookLM Enterprise | `NOTEBOOKLM_BASE_URL`, `NOTEBOOKLM_PROJECT_ID`, `NOTEBOOKLM_LOCATION` |
+| **减少上下文占用**（55 个工具 schema 会随每次请求发送） | 在 `env` 下加 `NOTEBOOKLM_DISABLED_GROUPS: studio,sharing,research` |
+| 隐藏或显示单个工具 | `NOTEBOOKLM_DISABLED_TOOLS` / `NOTEBOOKLM_ENABLED_TOOLS` |
+| 免安装运行（通过 `uvx`） | `command: uvx`，`args: ['--from', 'notebooklm-mcp-cli', 'notebooklm-mcp']` |
+| 二进制不在 `PATH` 上 | 把 `command` 改成完整路径：`which notebooklm-mcp`（Windows 用 `where notebooklm-mcp`）的输出 |
+| 产物下载目录 | `NOTEBOOKLM_DOWNLOAD_DIR: /path/to/dir` |
+| 界面与生成内容的语言 | `NOTEBOOKLM_HL: de`（任意 BCP-47 标签，例如 `es-419`） |
+| NotebookLM 企业版 | `NOTEBOOKLM_BASE_URL`, `NOTEBOOKLM_PROJECT_ID`, `NOTEBOOKLM_LOCATION` |
 
-Tool groups: `notebooks_read`, `notebooks_manage`, `sources_read`, `sources_manage`, `chat`,
-`query_multi`, `organization`, `automation`, `notes`, `auth`, `server`, `sharing`, `research`, `studio`.
+工具分组：`notebooks_read`, `notebooks_manage`, `sources_read`, `sources_manage`, `chat`,
+`query_multi`, `organization`, `automation`, `notes`, `auth`, `server`, `sharing`, `research`, `studio`。
 
-DSH scrubs secret-looking variables (`*TOKEN*`, `*KEY*`, …) from the server's environment. The
-Google login lives in `~/.notebooklm-mcp-cli`, and is encrypted there if you use `nlm auth storage set protected`.
+DSH 会从服务器环境中剔除看起来像密钥的变量（`*TOKEN*`、`*KEY*` 等）。Google 登录信息保存在 `~/.notebooklm-mcp-cli`；
+如果执行过 `nlm auth storage set protected`，它会以加密形式保存。
 
-## Troubleshooting
+## 故障排查
 
-| Symptom | Fix |
+| 现象 | 处理 |
 |---|---|
-| Plugin fails to activate | Check that `notebooklm-mcp --help` works in a terminal (`where notebooklm-mcp` on Windows, `which notebooklm-mcp` elsewhere), or fix `command` |
-| `Invalid port: ':1]'` or `auth_status: unverified` | Your `NO_PROXY` / `no_proxy` contains `[::1]`, which `httpx` misparses as port `:1]`. Remove the `[::1]` entry (keep `localhost,127.0.0.1,::1`), then reload the plugin or restart DSH |
-| `auth_status: stale` or auth errors | Run `nlm login`, then call `refresh_auth` or reload the plugin |
-| Queries time out on large notebooks | Raise `NOTEBOOKLM_QUERY_TIMEOUT` and `toolCallTimeoutMs`, or use `notebook_query_start` + `notebook_query_status` |
-| Rate-limit / quota errors | Ask the agent to call `usage_get`; NotebookLM meters a rolling ~5 h window plus a weekly cap |
-| Old server version | `uv tool upgrade notebooklm-mcp-cli`, then reload the plugin |
+| 插件激活失败 | 在终端确认 `notebooklm-mcp --help` 能运行（Windows 用 `where notebooklm-mcp`，其他系统用 `which notebooklm-mcp`），或修正 `command` |
+| `Invalid port: ':1]'` 或 `auth_status: unverified` | 你的 `NO_PROXY` / `no_proxy` 里含有 `[::1]`，`httpx` 会把它误解析成端口 `:1]`。删掉 `[::1]` 这一项（保留 `localhost,127.0.0.1,::1`），然后重新加载插件或重启 DSH |
+| `auth_status: stale` 或认证报错 | 运行 `nlm login`，然后调用 `refresh_auth` 或重新加载插件 |
+| 大笔记本查询超时 | 调大 `NOTEBOOKLM_QUERY_TIMEOUT` 和 `toolCallTimeoutMs`，或改用 `notebook_query_start` + `notebook_query_status` |
+| 限流 / 配额报错 | 让智能体调用 `usage_get`；NotebookLM 按约 5 小时的滚动窗口加每周上限计量 |
+| 服务器版本过旧 | `uv tool upgrade notebooklm-mcp-cli`，然后重新加载插件 |
 
-## FAQ
+## 常见问题
 
-**How do I use NotebookLM in DeepSeek Harness?**
-Install `notebooklm-mcp-cli`, run `nlm login`, then install this bundle in DSH. The agent gets the full set of Gemini Notebook tools.
+**怎么在 DeepSeek Harness 里用 NotebookLM？**
+安装 `notebooklm-mcp-cli`，运行 `nlm login`，再在 DSH 里安装本插件包，智能体就获得了整套 Gemini Notebook 工具。
 
-**Is this an official Google or DeepSeek project?**
-No. It's a community DSH plugin. The MCP server comes from [jacob-bd/gemini-notebook-mcp-cli](https://github.com/jacob-bd/gemini-notebook-mcp-cli) and uses undocumented NotebookLM APIs.
+**这是 Google 或 DeepSeek 的官方项目吗？**
+不是，这是社区 DSH 插件。MCP 服务器来自 [jacob-bd/gemini-notebook-mcp-cli](https://github.com/jacob-bd/gemini-notebook-mcp-cli)，使用未公开的 NotebookLM API。
 
-**Does it work with Claude Code, Cursor or Codex?**
-This bundle is for DeepSeek Harness only. For other agents, use upstream's `nlm setup` wizard.
+**能在 Claude Code、Cursor 或 Codex 里用吗？**
+本插件包只适用于 DeepSeek Harness。其他智能体请使用上游的 `nlm setup` 向导。
 
-**Can I generate a NotebookLM podcast (Audio Overview) from DSH?**
-Yes. Ask the agent to create an audio artifact. It polls `studio_status` and downloads the result with `download_artifact`.
+**能从 DSH 生成 NotebookLM 播客（音频概览）吗？**
+可以。让智能体创建音频产物，它会轮询 `studio_status`，再用 `download_artifact` 下载结果。
 
-**Does it support multiple Google accounts?**
-Yes. Run `nlm login --profile work`, then have the agent call `profile(action="switch", name="work")`.
+**支持多个 Google 账号吗？**
+支持。运行 `nlm login --profile work`，然后让智能体调用 `profile(action="switch", name="work")`。
 
-## How it works
+## 工作原理
 
 ```
-DeepSeek Harness agent
-   └─ @deepseek-ai/dsh-mcp-client  (row "gemini-notebook", from this bundle's cordis.patch.yml)
-        └─ stdio ─► notebooklm-mcp  (Python, notebooklm-mcp-cli)
-                      └─ HTTPS ─► Gemini Notebook / NotebookLM (your Google session)
+DeepSeek Harness 智能体
+   └─ @deepseek-ai/dsh-mcp-client  （本 bundle 的 cordis.patch.yml 插入的行 "gemini-notebook"）
+        └─ stdio ─► notebooklm-mcp  （Python，notebooklm-mcp-cli）
+                      └─ HTTPS ─► Gemini Notebook / NotebookLM（你的 Google 会话）
 ```
 
-Repository layout:
+仓库结构：
 
-| File | Purpose |
+| 文件 | 作用 |
 |---|---|
-| `package.json` | Bundle manifest (`dsh.bundle.patch`) |
-| `cordis.patch.yml` | Inserts the MCP client row |
-| `locale/*.json` | Title and description shown in DSH Plugin Manager |
-| `icon.svg` | Plugin icon — the official Gemini Notebook logomark (symbol only, re-framed as a square) |
+| `package.json` | bundle 清单（`dsh.bundle.patch`） |
+| `cordis.patch.yml` | 插入 MCP 客户端行 |
+| `locale/*.json` | DSH 插件管理器里显示的名称和简介 |
+| `icon.svg` | 插件图标 —— Gemini Notebook 官方标志（仅图形部分，重新裁成方形） |
+| `README.md` | 中文说明（默认） |
+| `README.en.md` | 英文说明 |
 
-## Credits and disclaimer
+## 致谢与声明
 
-- MCP server and CLI: [jacob-bd/gemini-notebook-mcp-cli](https://github.com/jacob-bd/gemini-notebook-mcp-cli) (MIT).
-- Agent harness: [deepseek-ai/deepseek-harness](https://github.com/deepseek-ai/deepseek-harness).
-- Plugin icon: the Gemini Notebook logomark from [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Gemini_Notebook_logo.svg) (tagged public domain), cropped to the symbol and re-framed as a square.
-- More DSH plugins: [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) · [GitHub topic `dsh-plugin`](https://github.com/topics/dsh-plugin).
+- MCP 服务器与命令行：[jacob-bd/gemini-notebook-mcp-cli](https://github.com/jacob-bd/gemini-notebook-mcp-cli)（MIT）。
+- 智能体框架：[deepseek-ai/deepseek-harness](https://github.com/deepseek-ai/deepseek-harness)。
+- 插件图标：取自 [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Gemini_Notebook_logo.svg) 的 Gemini Notebook 官方标志（标注为公有领域），仅保留图形部分并重新裁成方形。
+- 更多 DSH 插件：[awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) · [GitHub 话题 `dsh-plugin`](https://github.com/topics/dsh-plugin)。
 
-NotebookLM, Gemini and the Gemini Notebook logo are trademarks of Google LLC. This project is not affiliated with Google or DeepSeek. The
-upstream server uses undocumented APIs that may change, and use may not match Google's Terms of Service. Use it at your own risk.
+NotebookLM、Gemini 与 Gemini Notebook 标志均为 Google LLC 的商标。本项目与 Google、DeepSeek 无关。
+上游服务器使用可能变化的未公开 API，使用方式可能不符合 Google 的服务条款，风险自负。
 
-## License
+## 许可证
 
 [MIT](LICENSE)
