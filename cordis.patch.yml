@@ -4,9 +4,13 @@
       config:
         serverName: gemini-notebook
         transport: stdio
-        # Resolved from PATH on every platform; no machine-specific path is baked in.
-        command: notebooklm-mcp
-        args: ['--transport', 'stdio']
+        # No machine-specific path is baked in: `node -e` resolves this plugin's private Python
+        # environment at spawn time (DSH_HOME, else ~/.dsh) and execs the MCP server it holds,
+        # falling back to a `notebooklm-mcp` already on PATH (for example an earlier `uv tool install`).
+        command: node
+        args:
+          - '-e'
+          - "const os=require('node:os'),path=require('node:path'),fs=require('node:fs'),cp=require('node:child_process');const win=process.platform==='win32';const name=win?'notebooklm-mcp.exe':'notebooklm-mcp';const home=process.env.DSH_HOME||path.join(os.homedir(),'.dsh');const local=path.join(home,'dsh-gemini-notebook','venv',win?'Scripts':'bin',name);let bin=fs.existsSync(local)?local:undefined;if(bin===undefined){for(const dir of (process.env.PATH||'').split(path.delimiter)){const candidate=path.join(dir,name);if(dir!==''&&fs.existsSync(candidate)){bin=candidate;break}}}if(bin===undefined){process.stderr.write('Gemini Notebook CLI is not installed. Run the Install button on the Plugins page.\\n');process.exit(1)}const child=cp.spawn(bin,['--transport','stdio'],{stdio:'inherit'});for(const signal of ['SIGINT','SIGTERM','SIGHUP'])process.on(signal,()=>child.kill(signal));child.on('exit',(code,signal)=>process.exit(signal?1:(code??1)))"
         env:
           NOTEBOOKLM_HL: en
           NOTEBOOKLM_QUERY_TIMEOUT: '150'

@@ -37,7 +37,8 @@
 | Requirement | Notes |
 |---|---|
 | [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) | Desktop app or `dsh web` (default profiles include Plugin Manager) |
-| `notebooklm-mcp-cli` | Provides `nlm` and `notebooklm-mcp`; install with uv, pip or pipx. Only the plugin's current **Install CLI** button requires [uv](https://docs.astral.sh/uv/) |
+| `notebooklm-mcp-cli` | Provides `nlm` and `notebooklm-mcp`; install with pip, pipx or uv |
+| Python 3.10+ | The **Install CLI** button uses `pip` inside a private virtual environment (`~/.dsh/dsh-gemini-notebook/venv`); when no usable Python exists it falls back to [uv](https://docs.astral.sh/uv/) (and reports a clear failure if neither is installed) |
 | A Google account | With access to [NotebookLM](https://notebooklm.google.com) |
 
 Tested with DSH `0.2.3-alpha.4` (`dsh web`) on Windows and `notebooklm-mcp-cli` `0.19.2`.
@@ -50,22 +51,26 @@ Ask the agent (the session needs the `plugin_manager` tool, e.g. Creator mode):
 
 > Install the DSH bundle from github:atorber/dsh-gemini-notebook
 
-Or install `github:atorber/dsh-gemini-notebook` from the **Plugins** page in DSH. You can also clone the repo first and ask the agent to install that directory, which lets you edit the config first. Hot reload is on by default; no restart needed.
+Or install `github:atorber/dsh-gemini-notebook` from the **Plugins** page in DSH. You can also clone the repo first and ask the agent to install that directory, which lets you edit the config first. **Config (`cordis.patch.yml`) edits hot-reload; edits to the plugin's own source (`src/index.js`) need a DSH restart.**
 
 ### 2. One-click install and sign-in (Plugins page account section)
 
-Find the **"Connect Gemini Notebook"** section on this plugin's **Plugins** page and use its buttons to install and sign in without running commands manually. **uv is the installer used by the current button, not a required dependency of `notebooklm-mcp-cli`**. If you already installed with pip/pipx and both `nlm` and `notebooklm-mcp` are on DSH's `PATH`, skip installation and sign in directly.
+Find the **"Connect Gemini Notebook"** section on this plugin's **Plugins** page and use its buttons to install and sign in without running commands manually. The install lands in the plugin's **private virtual environment** at `~/.dsh/dsh-gemini-notebook/venv` (relocate it with `DSH_HOME`), so the global Python stays untouched, and Uninstall removes only that directory.
 
-1. **Install CLI**: the current button needs [uv](https://docs.astral.sh/uv/) already installed. It runs `uv tool install notebooklm-mcp-cli`, then restarts the MCP server.
+1. **Install CLI**: builds the private environment with `pip install notebooklm-mcp-cli`, falling back to `uv tool install` when no usable Python is found. It then (re)starts the MCP server.
 2. **Log in**: the button runs `nlm login` and shows the browser authorization link in the section; sign in to Google once and the MCP server restarts automatically.
 3. The section then reads "Installed (version) · Logged in" and "MCP server connected (N tools)".
 
-Manual fallback if the one-click install fails or uv is unavailable (choose one installation command; ensure both `nlm` and `notebooklm-mcp` are on DSH's `PATH`, then reload the plugin if needed):
+Manual fallback if the one-click install fails (the private environment first; a global install works too):
 
 ```bash
-uv tool install notebooklm-mcp-cli   # Option 1
-pipx install notebooklm-mcp-cli      # Option 2: no uv needed
-pip install notebooklm-mcp-cli       # Option 3: no uv needed
+# Option 1: build the private environment with your own Python
+python -m venv ~/.dsh/dsh-gemini-notebook/venv
+~/.dsh/dsh-gemini-notebook/venv/bin/pip install notebooklm-mcp-cli   # Windows: venv\Scripts\pip
+
+# Option 2: install globally (keep nlm and notebooklm-mcp on DSH's PATH)
+pip install notebooklm-mcp-cli
+# or pipx install notebooklm-mcp-cli / uv tool install notebooklm-mcp-cli
 
 nlm login                            # opens a browser; sign in to Google once
 nlm login --check                    # should print "Authentication valid!"
@@ -99,8 +104,9 @@ All settings are in [`cordis.patch.yml`](cordis.patch.yml):
       config:
         serverName: gemini-notebook
         transport: stdio
-        command: notebooklm-mcp   # resolved from PATH on every platform
-        args: ['--transport', 'stdio']
+        # Static launcher: editable everywhere, no machine-specific path in the file
+        command: node
+        args: ['-e', '…']   # resolves the private venv's notebooklm-mcp first, then falls back to PATH
         env:
           NOTEBOOKLM_HL: en
           NOTEBOOKLM_QUERY_TIMEOUT: '150'
@@ -115,8 +121,8 @@ Common changes:
 |---|---|
 | Reduce context usage (55 tool schemas go with every request) | Add `NOTEBOOKLM_DISABLED_GROUPS: studio,sharing,research` under `env` (groups: notebooks_read, notebooks_manage, sources_read, sources_manage, chat, query_multi, organization, automation, notes, auth, server, sharing, research, studio) |
 | Hide or show single tools | `NOTEBOOKLM_DISABLED_TOOLS` / `NOTEBOOKLM_ENABLED_TOOLS` |
-| Run without installing | `command: uvx`, `args: ['--from', 'notebooklm-mcp-cli', 'notebooklm-mcp']` |
-| Binary not on `PATH` | Set `command` to its full path (output of `where` / `which notebooklm-mcp`) |
+| Run without installing | `command: uvx`, `args: ['--from', 'notebooklm-mcp-cli', 'notebooklm-mcp']` (drop the `-e` launcher) |
+| Binary in neither `PATH` nor the private venv | Point the launcher's path at the binary (output of `where` / `which notebooklm-mcp`) |
 | Other | `NOTEBOOKLM_DOWNLOAD_DIR` download folder; `NOTEBOOKLM_HL` UI language; `NOTEBOOKLM_BASE_URL` / `PROJECT_ID` / `LOCATION` for Enterprise |
 
 DSH scrubs secret-looking variables (`*TOKEN*`, `*KEY*`, …) from the server's environment. The Google login lives in `~/.notebooklm-mcp-cli` (encrypt it with `nlm auth storage set protected`).

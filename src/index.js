@@ -6,33 +6,36 @@
  * What the plugin does:
  *
  * 1. Account section "Connect Gemini Notebook": `check` reads the `nlm` CLI's version and login state
- *    (`nlm --version`, `nlm login --check`); `install` downloads the CLI with `uv tool install notebooklm-mcp-cli`
- *    (which also installs the `notebooklm-mcp` MCP server command); `login` runs `nlm login` and offers its
- *    browser link on the page; `uninstall` removes the tool. A successful `install` or `login` restarts the
- *    managed `gemini-notebook` MCP server, and the server's live status shows in the section's notes.
- * 2. MCP server row: `cordis.patch.yml` registers `gemini-notebook` with the MCP manager, so the server is
- *    restartable from a management surface and can be switched off with the row's own `disabled` field.
+ *    (`nlm --version`, `nlm login --check`); `install` creates a private Python environment and installs the CLI
+ *    with `pip` (falling back to `uv`), which also installs the `notebooklm-mcp` server command; `login` runs
+ *    `nlm login` and offers its browser link on the page; `uninstall` removes the private environment. A
+ *    successful `install` or `login` restarts the managed `gemini-notebook` MCP server, and the server's live
+ *    status shows in the section's notes.
+ * 2. MCP server row: `cordis.patch.yml` declares `gemini-notebook` for the MCP manager with a static
+ *    `node -e` launcher, so the row stays editable and the server is restartable from the management surface.
+ *    This plugin never registers the server itself, because the static row already owns that name.
  *
- * The `nlm` executable is resolved at activation: `~/.local/bin` (where `uv tool` places it) first, then the
- * PATH. `uv` is resolved the same way, so a machine without `uv` reports it from the `install` failure text.
+ * The `nlm` executable is resolved at activation from this plugin's private environment first, then the PATH.
+ * Python and `uv` are resolved the same way, so a machine without either reports it from the `install` failure text.
  *
  * Function plugin (named exports, no default export).
  *
  * @module dsh-gemini-notebook/account
  */
 
-import { accessSync, constants } from 'node:fs'
+import { accessSync, constants, mkdirSync, rmSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { delimiter, join } from 'node:path'
+import { dshPath } from '@deepseek-ai/dsh-home-paths'
 
-/** Where `uv tool` puts executables on every platform. */
-const uvToolBin = () => join(homedir(), '.local', 'bin')
+/** A private, stable install directory kept beside this plugin's user data. */
+const installRoot = () => dshPath('dsh-gemini-notebook')
 
-/** The `nlm` executable as `uv tool` names it on this platform. */
-const nlmInToolBin = () => join(uvToolBin(), process.platform === 'win32' ? 'nlm.exe' : 'nlm')
+/** Scripts directory for a Python virtual environment. */
+const scriptsDir = () => join(installRoot(), 'venv', process.platform === 'win32' ? 'Scripts' : 'bin')
 
-/** The `uv` executable as `uv tool` names it on this platform. */
-const uvInToolBin = () => join(uvToolBin(), process.platform === 'win32' ? 'uv.exe' : 'uv')
+/** Executable path in this plugin's private environment. */
+const privateExecutable = (name) => join(scriptsDir(), process.platform === 'win32' ? `${name}.exe` : name)
 
 /** Whether an executable exists at a path. */
 function executableExists(path) {
@@ -45,14 +48,13 @@ function executableExists(path) {
 }
 
 /**
- * Resolve an executable's absolute path: the `uv tool` bin first, then every PATH directory.
+ * Resolve an executable's absolute path: this plugin's private environment first, then PATH.
  * @param name - the program's name, such as `nlm`.
- * @param toolPath - the name's `uv tool` path.
- * @returns the first existing path, or the `uv tool` path so the CLI context still names where
- *   `install` will place the executable.
+ * @param privatePath - the name's private-environment path.
+ * @returns the first existing path, or the private path where install will place it.
  */
-function resolveExecutablePath(name, toolPath) {
-  if (executableExists(toolPath)) return toolPath
+function resolveExecutablePath(name, privatePath) {
+  if (executableExists(privatePath)) return privatePath
   const dirs = (process.env.PATH ?? '').split(delimiter)
   const nameOnPlatform = process.platform === 'win32' ? `${name}.exe` : name
   for (const dir of dirs) {
@@ -60,7 +62,7 @@ function resolveExecutablePath(name, toolPath) {
     const candidate = join(dir, nameOnPlatform)
     if (executableExists(candidate)) return candidate
   }
-  return toolPath
+  return privatePath
 }
 
 /** The account the Plugins page shows: where the CLI and the MCP server stand, without credentials. */
@@ -82,12 +84,8 @@ function refreshInstalled() {
 /** The `nlm` executable as resolved at activation. */
 const nlmExecutable = () => executablePath
 
-/** The `uv` executable as resolved at activation. */
-const uvExecutable = () => uvPath
-
-/** Resolve `nlm` and `uv` once at activation. */
-const executablePath = resolveExecutablePath('nlm', nlmInToolBin())
-const uvPath = resolveExecutablePath('uv', uvInToolBin())
+/** Resolve the CLI to the private environment; install refreshes it after creating the venv. */
+let executablePath = resolveExecutablePath('nlm', privateExecutable('nlm'))
 
 /** The managed MCP server this account restarts; the row in `cordis.patch.yml` uses the same name. */
 const SERVER_NAME = 'gemini-notebook'
@@ -96,9 +94,9 @@ const SERVER_NAME = 'gemini-notebook'
 const dictionaries = {
   en: {
     'title': 'Connect Gemini Notebook',
-    'hint': 'Installs the notebooklm-mcp-cli (nlm) with uv, logs in to NotebookLM in the browser, and starts the local MCP server.',
+    'hint': 'Installs notebooklm-mcp-cli with pip (uv fallback) in a private Python environment, logs in to NotebookLM, and starts the local MCP server.',
     'activation.title': 'Install and connect',
-    'activation.body': 'Install downloads notebooklm-mcp-cli from PyPI with uv (it also places the notebooklm-mcp server command), and login opens the browser to sign in to Google.',
+    'activation.body': 'Install downloads notebooklm-mcp-cli from PyPI with pip (uv fallback) in a private environment; login opens the browser to sign in to Google.',
     'activation.connect': 'Install',
     'install.label': 'Install CLI',
     'install.notice': 'Installed the notebooklm-mcp CLI.',
@@ -121,18 +119,19 @@ const dictionaries = {
     'server.off': 'MCP server off',
     'server.failed': 'MCP server failed',
     'confirm.uninstall.title': 'Uninstall the CLI?',
-    'confirm.uninstall.body': 'This removes the notebooklm-mcp CLI and the notebooklm-mcp server command from uv tool. The MCP server stops working.',
+    'confirm.uninstall.body': 'This removes the private Python environment containing nlm and the notebooklm-mcp server command. The MCP server stops working.',
     'confirm.uninstall.label': 'Uninstall',
-    'failure.install': 'The install failed. Check that uv is installed (https://docs.astral.sh/uv/) and reachable, then retry.',
+    'failure.install': 'The install failed. Check that Python 3 is installed and reachable, then retry.',
+    'failure.detail': 'Install detail: {detail}',
     'failure.login': 'The login failed or was closed before it finished. Run it again.',
     'failure.check': 'The CLI check failed. Reinstall it with the install button.',
     'failure.uninstall': 'The uninstall failed.',
   },
   zh: {
     'title': '连接 Gemini Notebook',
-    'hint': '用 uv 安装 notebooklm-mcp-cli（nlm），在浏览器登录 NotebookLM，并启动本地 MCP 服务。',
+    'hint': '优先用 pip（失败时用 uv）在独立 Python 环境安装 notebooklm-mcp-cli（nlm），登录 NotebookLM 并启动本地 MCP 服务。',
     'activation.title': '安装并连接',
-    'activation.body': '安装会用 uv 从 PyPI 下载 notebooklm-mcp-cli（同时放入 notebooklm-mcp 服务器命令）；登录会打开浏览器登录 Google。',
+    'activation.body': '安装优先用 pip，失败后尝试 uv，从 PyPI 下载 notebooklm-mcp-cli 到独立环境；登录会打开浏览器登录 Google。',
     'activation.connect': '安装',
     'install.label': '安装 CLI',
     'install.notice': '已安装 notebooklm-mcp CLI。',
@@ -155,13 +154,30 @@ const dictionaries = {
     'server.off': 'MCP 服务未运行',
     'server.failed': 'MCP 服务连接失败',
     'confirm.uninstall.title': '卸载 CLI？',
-    'confirm.uninstall.body': '这会从 uv tool 移除 notebooklm-mcp CLI 与 notebooklm-mcp 服务器命令，MCP 服务将无法运行。',
+    'confirm.uninstall.body': '这会删除包含 nlm 和 notebooklm-mcp 服务命令的独立 Python 环境，MCP 服务将无法运行。',
     'confirm.uninstall.label': '卸载',
-    'failure.install': '安装失败。请确认 uv 已安装（https://docs.astral.sh/uv/）且可用后重试。',
+    'failure.install': '安装失败。请确认 Python 3 已安装且可用后重试。',
+    'failure.detail': '安装详情：{detail}',
     'failure.login': '登录失败或未完成就关闭了，请重试。',
     'failure.check': 'CLI 检查失败，请用安装按钮重装。',
     'failure.uninstall': '卸载失败。',
   },
+}
+
+/**
+ * Join localized fragments language by language.
+ * `text(...)` returns an object keyed by language, so `a + ' · ' + b` would render as `[object Object] · [object Object]`.
+ * @param parts - the localized fragments, in order.
+ * @param separator - placed between the fragments in every language.
+ * @returns one localized value with the fragments joined.
+ */
+function joinText(parts, separator = ' · ') {
+  const languages = new Set(parts.flatMap((part) => Object.keys(part)))
+  const joined = {}
+  for (const language of languages) {
+    joined[language] = parts.map((part) => part[language] ?? part.en ?? '').join(separator)
+  }
+  return joined
 }
 
 /** Restart the managed MCP server after its CLI or credentials changed; a restart failure is noted, not fatal. */
@@ -183,11 +199,21 @@ let ctxLocal
  */
 export function apply(ctx) {
   ctxLocal = ctx
+  if (executableExists(privateExecutable('nlm'))) executablePath = privateExecutable('nlm')
 
   const registration = {
     name: 'gemini-notebook',
     packageName: 'dsh-gemini-notebook',
-    cli: { product: 'NotebookLM', program: 'nlm', executable: executablePath },
+    cli: { product: 'NotebookLM', program: 'nlm', executable: nlmExecutable() },
+    prepare: {
+      phase: 'installing',
+      unprepared: { installed: false, executable: '', version: '', authenticated: false, server: 'unknown', lastError: '' },
+      ready: () => executableExists(privateExecutable('nlm')),
+      async run() {
+        if (!executableExists(privateExecutable('nlm'))) throw new Error('NotebookLM CLI is not installed. Use the Install button on the Plugins page.')
+        executablePath = privateExecutable('nlm')
+      },
+    },
     account,
     check: 'check',
     cancellable: ['installing', 'authorizing', 'uninstalling'],
@@ -249,15 +275,20 @@ export function apply(ctx) {
       if (current.installed && current.authenticated && current.server === 'connected') {
         return {
           phase: 'connected',
-          status: text('status.installed', { version: current.version || '' }) + ' · ' + text('status.authenticated'),
+          status: joinText([
+            text(current.version === '' ? 'status.installed-versionless' : 'status.installed', { version: current.version || '' }),
+            text('status.authenticated'),
+          ]),
           buttons, notes,
         }
       }
       if (current.installed) {
         return {
           phase: 'disconnected',
-          status: text(current.version === '' ? 'status.installed-versionless' : 'status.installed', { version: current.version || '' })
-            + ' · ' + text(current.authenticated ? 'status.authenticated' : 'status.unauthenticated'),
+          status: joinText([
+            text(current.version === '' ? 'status.installed-versionless' : 'status.installed', { version: current.version || '' }),
+            text(current.authenticated ? 'status.authenticated' : 'status.unauthenticated'),
+          ]),
           buttons, notes,
         }
       }
@@ -290,21 +321,84 @@ export function apply(ctx) {
   ctx.effect(() => () => { stop(); void handle.dispose() })
 }
 
-/** The `install` operation: download the CLI with `uv tool install`. */
+/** The `install` operation: create a private venv and install the CLI with pip. */
 async function install(control, signal) {
   control.stage('installing')
-  if (!executableExists(uvPath)) {
-    control.publish({ ...account, lastError: 'uv is not installed' })
-    throw new Error('uv is not installed')
+  const pythonPath = await findPython(signal)
+  mkdirSync(installRoot(), { recursive: true })
+  const venvPath = join(installRoot(), 'venv')
+  rmSync(venvPath, { recursive: true, force: true })
+  try {
+    const venv = await runExecutable(pythonPath, ['-m', 'venv', venvPath], signal)
+    if (venv.exitCode !== 0) throw new Error(`venv creation failed with exit code ${String(venv.exitCode)}`)
+    const venvPython = join(scriptsDir(), process.platform === 'win32' ? 'python.exe' : 'python')
+    let pipError
+    try {
+      const pip = await runExecutable(venvPython, ['-m', 'pip', 'install', 'notebooklm-mcp-cli'], signal)
+      if (pip.exitCode !== 0) throw new Error(`pip install failed with exit code ${String(pip.exitCode)}${outputDetail(pip)}`)
+    } catch (error) {
+      signal.throwIfAborted()
+      pipError = error
+      const uv = await resolveOptional('uv', signal)
+      if (uv === undefined) throw new Error(`pip failed and uv is unavailable.${String(pipError)}`)
+      const uvVenv = await runExecutable(uv, ['venv', venvPath, '--python', pythonPath], signal)
+      if (uvVenv.exitCode !== 0) throw new Error(`pip failed; uv venv failed with exit code ${String(uvVenv.exitCode)}${outputDetail(uvVenv)}`)
+      const uvPip = await runExecutable(uv, ['pip', 'install', '--python', venvPython, 'notebooklm-mcp-cli'], signal)
+      if (uvPip.exitCode !== 0) throw new Error(`pip and uv pip failed (exit ${String(uvPip.exitCode)})${outputDetail(uvPip)}`)
+    }
+  } catch (error) {
+    signal.throwIfAborted()
+    rmSync(venvPath, { recursive: true, force: true })
+    account.lastError = String(error)
+    control.publish({ ...account })
+    throw error
   }
-  const result = await control.run('install', ['tool', 'install', 'notebooklm-mcp-cli'], signal)
-  if (result.exitCode !== 0) {
-    control.publish({ ...account, lastError: `install failed with exit code ${String(result.exitCode)}` })
-    throw new Error('install failed')
-  }
+  executablePath = privateExecutable('nlm')
   refreshInstalled()
   control.publish({ ...account, lastError: '' })
   await restartServer(control)
+}
+
+/** Find Python 3 in the DSH subprocess environment. */
+async function findPython(signal) {
+  const candidates = process.platform === 'win32' ? ['python', 'py'] : ['python3', 'python']
+  let lastError
+  for (const candidate of candidates) {
+    try {
+      const path = await ctxLocal.subprocess.resolveExecutable(candidate, undefined, signal)
+      const result = await runExecutable(path, ['-c', 'import sys; print(sys.version_info.major)'], signal)
+      if (result.exitCode === 0 && result.stdout.trim() === '3') return path
+    } catch (error) {
+      lastError = error
+    }
+  }
+  throw new Error('Python 3 is not installed or not on DSH PATH', { cause: lastError })
+}
+
+/** Run a non-account executable without routing it through the registered nlm command. */
+async function runExecutable(executable, args, signal) {
+  const handle = ctxLocal.subprocess.spawn({
+    argv: [executable, ...args], cwd: homedir(),
+    stdio: { stdin: 'ignore', stdout: { maxBytes: 1024 * 1024 }, stderr: { maxBytes: 1024 * 1024 } },
+    graceMs: 1000, signal,
+  })
+  try {
+    const result = await handle.done
+    signal.throwIfAborted()
+    return { ...result, stdout: handle.collected.stdout?.readFrom(0).text ?? '', stderr: handle.collected.stderr?.readFrom(0).text ?? '' }
+  } finally {
+    handle.terminate()
+    await handle.waitForExit()
+  }
+}
+
+const outputDetail = (result) => {
+  const detail = result.stderr?.trim() || result.stdout?.trim()
+  return detail === '' ? '' : `: ${detail.slice(-2000)}`
+}
+
+async function resolveOptional(command, signal) {
+  try { return await ctxLocal.subprocess.resolveExecutable(command, undefined, signal) } catch { return undefined }
 }
 
 /** The `login` operation: open the browser to authenticate. */
@@ -325,17 +419,14 @@ async function login(control, signal) {
   await restartServer(control)
 }
 
-/** The `uninstall` operation: remove the tool from `uv tool`. */
+/** The `uninstall` operation: remove this plugin's private Python environment. */
 async function uninstall(control, signal) {
   control.stage('uninstalling')
-  const result = await control.run('uninstall', ['tool', 'uninstall', 'notebooklm-mcp-cli'], signal)
-  if (result.exitCode !== 0) {
-    control.publish({ ...account, lastError: `uninstall failed with exit code ${String(result.exitCode)}` })
-    throw new Error('uninstall failed')
-  }
+  rmSync(join(installRoot(), 'venv'), { recursive: true, force: true })
   account.installed = false
   account.authenticated = false
   account.version = ''
+  executablePath = resolveExecutablePath('nlm', privateExecutable('nlm'))
   control.publish({ ...account })
 }
 

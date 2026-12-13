@@ -37,7 +37,8 @@
 | 要求 | 说明 |
 |---|---|
 | [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) | 桌面应用或 `dsh web`（默认 profile 已含插件管理器） |
-| `notebooklm-mcp-cli` | 提供 `nlm` 与 `notebooklm-mcp`；支持 uv、pip、pipx 安装。仅当前插件的「安装 CLI」按钮需要 [uv](https://docs.astral.sh/uv/) |
+| `notebooklm-mcp-cli` | 提供 `nlm` 与 `notebooklm-mcp`；支持 pip、pipx、uv 安装 |
+| Python 3.10+ | 「安装 CLI」按钮用 `pip` 在独立虚拟环境（`~/.dsh/dsh-gemini-notebook/venv`）里装 CLI；本机没有可用 Python 时自动改用 [uv](https://docs.astral.sh/uv/)（若也没装则安装失败并提示） |
 | Google 账号 | 能访问 [NotebookLM](https://notebooklm.google.com) |
 
 已在 Windows 上的 DSH `0.2.3-alpha.4`（`dsh web`）和 `notebooklm-mcp-cli` `0.19.2` 验证。
@@ -50,22 +51,26 @@
 
 > 安装 DSH bundle：github:atorber/dsh-gemini-notebook
 
-或在 DSH **Plugins（插件）** 页填入 `github:atorber/dsh-gemini-notebook` 安装；也可先克隆本地再让智能体安装该目录（方便先改配置）。默认热重载，无需重启。
+或在 DSH **Plugins（插件）** 页填入 `github:atorber/dsh-gemini-notebook` 安装；也可先克隆本地再让智能体安装该目录（方便先改配置）。**配置（`cordis.patch.yml`）改动会热重载；插件自身源码 `src/index.js` 的改动需要重启 DSH 才生效。**
 
 ### 2. 一键安装 CLI 并登录（插件页账号区）
 
-在 **Plugins** 页找到本插件的 **「连接 Gemini Notebook」** 账号区，点击按钮即可安装并登录，无需手动运行命令。**uv 只是当前安装按钮使用的安装工具，并非 `notebooklm-mcp-cli` 的必需依赖**；已有 pip/pipx 安装且 `nlm`、`notebooklm-mcp` 在 DSH 的 `PATH` 中时，可跳过安装，直接登录。
+在 **Plugins** 页找到本插件的 **「连接 Gemini Notebook」** 账号区，点按钮即可安装并登录，无需手动敲命令。安装落在**插件私有的虚拟环境** `~/.dsh/dsh-gemini-notebook/venv`（可用 `DSH_HOME` 改根目录），不污染全局 Python；卸载按钮只删这个目录。
 
-1. **安装 CLI**：当前按钮需已安装的 [uv](https://docs.astral.sh/uv/)，执行 `uv tool install notebooklm-mcp-cli`，装完自动重启 MCP 服务。
+1. **安装 CLI**：用 `pip install notebooklm-mcp-cli` 建好私有环境；本机没有可用 Python 时自动回退到 `uv tool install`。装完自动（重新）启动 MCP 服务。
 2. **登录**：按钮运行 `nlm login` 并在账号区给出浏览器授权链接，登录一次 Google 后自动重启 MCP 服务。
 3. 账号区随后显示「已安装（版本）· 已登录」和「MCP 服务已连接（N 个工具）」。
 
-一键安装失败或没有 uv 时的手动备选（安装命令任选其一；确保 `nlm` 与 `notebooklm-mcp` 在 DSH 的 `PATH` 中，必要时重载插件）：
+一键安装失败时的手动备选（私有环境优先，全局安装也可以）：
 
 ```bash
-uv tool install notebooklm-mcp-cli   # 方式一
-pipx install notebooklm-mcp-cli      # 方式二：无需 uv
-pip install notebooklm-mcp-cli       # 方式三：无需 uv
+# 方式一：用本机 Python 建独立环境
+python -m venv ~/.dsh/dsh-gemini-notebook/venv
+~/.dsh/dsh-gemini-notebook/venv/bin/pip install notebooklm-mcp-cli   # Windows: venv\Scripts\pip
+
+# 方式二：全局安装（确保 nlm 与 notebooklm-mcp 在 DSH 的 PATH 中）
+pip install notebooklm-mcp-cli
+# 或 pipx install notebooklm-mcp-cli / uv tool install notebooklm-mcp-cli
 
 nlm login                            # 浏览器登录一次 Google
 nlm login --check                    # 应输出 "Authentication valid!"
@@ -99,8 +104,9 @@ nlm login --check                    # 应输出 "Authentication valid!"
       config:
         serverName: gemini-notebook
         transport: stdio
-        command: notebooklm-mcp   # 各平台都从 PATH 查找
-        args: ['--transport', 'stdio']
+        # 静态启动器：跨平台可编辑，不在配置里写死机器相关路径
+        command: node
+        args: ['-e', '…']   # 运行时先找私有 venv 的 notebooklm-mcp，再回退到 PATH
         env:
           NOTEBOOKLM_HL: en
           NOTEBOOKLM_QUERY_TIMEOUT: '150'
@@ -115,8 +121,8 @@ nlm login --check                    # 应输出 "Authentication valid!"
 |---|---|
 | 减少上下文占用（55 个工具 schema 随每次请求发送） | `env` 下加 `NOTEBOOKLM_DISABLED_GROUPS: studio,sharing,research`（可选组：notebooks_read、notebooks_manage、sources_read、sources_manage、chat、query_multi、organization、automation、notes、auth、server、sharing、research、studio） |
 | 显隐单个工具 | `NOTEBOOKLM_DISABLED_TOOLS` / `NOTEBOOKLM_ENABLED_TOOLS` |
-| 免安装运行 | `command: uvx`，`args: ['--from', 'notebooklm-mcp-cli', 'notebooklm-mcp']` |
-| 二进制不在 `PATH` | `command` 改为完整路径（`where` / `which notebooklm-mcp` 的输出） |
+| 免安装运行 | `command: uvx`，`args: ['--from', 'notebooklm-mcp-cli', 'notebooklm-mcp']`（此时删掉原来的 `-e` 启动器） |
+| 二进制不在 `PATH`、也不在私有 venv | 把启动器里的路径改成完整路径（`where` / `which notebooklm-mcp` 的输出） |
 | 其他 | `NOTEBOOKLM_DOWNLOAD_DIR` 下载目录；`NOTEBOOKLM_HL` 界面语言；`NOTEBOOKLM_BASE_URL`/`PROJECT_ID`/`LOCATION` 企业版 |
 
 DSH 会从服务器环境中剔除形似密钥的变量（`*TOKEN*`、`*KEY*` 等）。Google 登录信息保存在 `~/.notebooklm-mcp-cli`（可用 `nlm auth storage set protected` 加密）。
