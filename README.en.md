@@ -36,7 +36,6 @@ the server's live connection status.
 
 ## Contents
 
-- [What is DeepSeek Harness?](#what-is-deepseek-harness)
 - [Features](#features)
 - [Requirements](#requirements)
 - [Installation](#installation)
@@ -47,18 +46,6 @@ the server's live connection status.
 - [FAQ](#faq)
 - [How it works](#how-it-works)
 - [Credits and disclaimer](#credits-and-disclaimer)
-
-## What is DeepSeek Harness?
-
-[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (**DSH**) is DeepSeek's
-AI agent harness. Its motto is *"Everything is a Plugin."* It runs as a Desktop app, a
-Web GUI (`dsh web`), a headless CLI, an ACP server or an SDK. Every capability,
-including tools, UI panels, models, skills and MCP connections, is a
-[Cordis](https://github.com/topics/cordis) plugin. Plugins are composed into **profiles**
-from **bundles**: npm-style packages that declare a `cordis.patch.yml`.
-
-This repository is one of those bundles. It adds Gemini Notebook as an MCP tool provider to your
-DSH profile.
 
 ## Features
 
@@ -114,8 +101,9 @@ Find the **"Connect Gemini Notebook"** section on this plugin's **Plugins** page
    sign in to Google once, and the MCP server restarts automatically.
 3. The section then reads "Installed (version) · Logged in" and "MCP server connected (N tools)".
 
-You can also install manually (any method works as long as `notebooklm-mcp` ends up on `PATH`; the plugin
-starts the server with the plain command `notebooklm-mcp`, so no path is hard-coded):
+If the one-click install fails, fall back to a manual install (any method works as long as
+`notebooklm-mcp` ends up on `PATH`; the plugin starts the server with the plain command
+`notebooklm-mcp`, so no path is hard-coded):
 
 ```bash
 uv tool install notebooklm-mcp-cli   # installs nlm + notebooklm-mcp into ~/.local/bin
@@ -169,7 +157,7 @@ All settings are in [`cordis.patch.yml`](cordis.patch.yml):
 ```yaml
 - insert:
     - id: gemini-notebook
-      name: '@deepseek-ai/dsh-mcp-client'
+      name: '@deepseek-ai/dsh-mcp-manager/server'
       config:
         serverName: gemini-notebook
         transport: stdio
@@ -179,7 +167,8 @@ All settings are in [`cordis.patch.yml`](cordis.patch.yml):
           NOTEBOOKLM_HL: en
           NOTEBOOKLM_QUERY_TIMEOUT: '150'
         toolCallTimeoutMs: 180000
-        failOnStartupError: true
+    - id: gemini-notebook-account
+      name: './src/index.js'      # Plugins-page account section: one-click install/login/restart
 ```
 
 Common changes:
@@ -232,9 +221,10 @@ Yes. Run `nlm login --profile work`, then have the agent call `profile(action="s
 
 ```
 DeepSeek Harness agent
-   └─ @deepseek-ai/dsh-mcp-client  (row "gemini-notebook", from this bundle's cordis.patch.yml)
+   └─ @deepseek-ai/dsh-mcp-manager/server  (row "gemini-notebook", from this bundle's cordis.patch.yml)
         └─ stdio ─► notebooklm-mcp  (Python, notebooklm-mcp-cli)
                       └─ HTTPS ─► Gemini Notebook / NotebookLM (your Google session)
+   └─ gemini-notebook-account  (row gemini-notebook-account: Plugins-page account section; installs/logs in and restarts the server above)
 ```
 
 Repository layout:
@@ -242,7 +232,8 @@ Repository layout:
 | File | Purpose |
 |---|---|
 | `package.json` | Bundle manifest (`dsh.bundle.patch`) |
-| `cordis.patch.yml` | Inserts the MCP client row |
+| `cordis.patch.yml` | Inserts the MCP server row and the account-section row |
+| `src/index.js` | Plugins-page account section: one-click install of `nlm`, browser login, restart and monitoring of the MCP server |
 | `locale/*.json` | Title and description shown in DSH Plugin Manager |
 | `icon.svg` | Plugin icon — the official Gemini Notebook logomark (symbol only, re-framed as a square) |
 | `README.md` | Documentation in Chinese (the default) |

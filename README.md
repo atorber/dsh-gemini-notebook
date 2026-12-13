@@ -35,7 +35,6 @@ DSH 中显示为 `mcp__gemini-notebook__<tool>`）和插件页里的 **「连接
 
 ## 目录
 
-- [什么是 DeepSeek Harness？](#什么是-deepseek-harness)
 - [功能](#功能)
 - [环境要求](#环境要求)
 - [安装](#安装)
@@ -46,15 +45,6 @@ DSH 中显示为 `mcp__gemini-notebook__<tool>`）和插件页里的 **「连接
 - [常见问题](#常见问题)
 - [工作原理](#工作原理)
 - [致谢与声明](#致谢与声明)
-
-## 什么是 DeepSeek Harness？
-
-[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（**DSH**）是 DeepSeek 的 AI 智能体框架，
-口号是「Everything is a Plugin（一切皆插件）」。它可以以桌面应用、Web 界面（`dsh web`）、无头 CLI、ACP 服务器或 SDK 的形式运行。
-工具、界面面板、模型、技能和 MCP 连接等每一种能力都是 [Cordis](https://github.com/topics/cordis) 插件；
-插件以 **bundle**（声明 `cordis.patch.yml` 的 npm 风格包）为单位组合成 **profile**。
-
-本仓库就是这样一个 bundle：它把 Gemini Notebook 作为 MCP 工具提供方加入你的 DSH profile。
 
 ## 功能
 
@@ -108,7 +98,7 @@ git clone https://github.com/atorber/dsh-gemini-notebook.git
 2. **登录**：按钮运行 `nlm login` 并在账号区给出浏览器授权链接，登录一次 Google 即可，随后自动重启 MCP 服务。
 3. 账号区随后显示「已安装（版本）· 已登录」和「MCP 服务已连接（N 个工具）」。
 
-也可以手动安装（只要 `notebooklm-mcp` 最终在 `PATH` 上即可，插件用裸命令 `notebooklm-mcp` 启动服务器，不写死任何路径）：
+一键安装失败时，可改用手动安装（只要 `notebooklm-mcp` 最终在 `PATH` 上即可，插件用裸命令 `notebooklm-mcp` 启动服务器，不写死任何路径）：
 
 ```bash
 uv tool install notebooklm-mcp-cli   # 把 nlm 和 notebooklm-mcp 装到 ~/.local/bin
@@ -117,8 +107,6 @@ nlm login --check                    # 应输出 "Authentication valid!"
 ```
 
 装完后回到插件页账号区，点一次刷新即可让状态对齐。
-
-### 3. 验证（保持不变）
 
 ### 3. 验证
 
