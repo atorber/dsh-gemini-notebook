@@ -37,7 +37,7 @@
 | Requirement | Notes |
 |---|---|
 | [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) | Desktop app or `dsh web` (default profiles include Plugin Manager) |
-| [`uv`](https://docs.astral.sh/uv/) | Used to install the Python MCP server |
+| `notebooklm-mcp-cli` | Provides `nlm` and `notebooklm-mcp`; install with uv, pip or pipx. Only the plugin's current **Install CLI** button requires [uv](https://docs.astral.sh/uv/) |
 | A Google account | With access to [NotebookLM](https://notebooklm.google.com) |
 
 Tested with DSH `0.2.3-alpha.4` (`dsh web`) on Windows and `notebooklm-mcp-cli` `0.19.2`.
@@ -54,16 +54,19 @@ Or install `github:atorber/dsh-gemini-notebook` from the **Plugins** page in DSH
 
 ### 2. One-click install and sign-in (Plugins page account section)
 
-Find the **"Connect Gemini Notebook"** section on this plugin's **Plugins** page:
+Find the **"Connect Gemini Notebook"** section on this plugin's **Plugins** page and use its buttons to install and sign in without running commands manually. **uv is the installer used by the current button, not a required dependency of `notebooklm-mcp-cli`**. If you already installed with pip/pipx and both `nlm` and `notebooklm-mcp` are on DSH's `PATH`, skip installation and sign in directly.
 
-1. **Install CLI**: needs [uv](https://docs.astral.sh/uv/) (on Windows usually already at `~\.local\bin\uv.exe`). The button runs `uv tool install notebooklm-mcp-cli` (installs `nlm` and `notebooklm-mcp` into `~/.local/bin`), then restarts the MCP server.
+1. **Install CLI**: the current button needs [uv](https://docs.astral.sh/uv/) already installed. It runs `uv tool install notebooklm-mcp-cli`, then restarts the MCP server.
 2. **Log in**: the button runs `nlm login` and shows the browser authorization link in the section; sign in to Google once and the MCP server restarts automatically.
 3. The section then reads "Installed (version) · Logged in" and "MCP server connected (N tools)".
 
-Manual fallback if the one-click install fails (any method works as long as `notebooklm-mcp` ends up on `PATH`; the plugin starts the server with the plain command, no path is hard-coded):
+Manual fallback if the one-click install fails or uv is unavailable (choose one installation command; ensure both `nlm` and `notebooklm-mcp` are on DSH's `PATH`, then reload the plugin if needed):
 
 ```bash
-uv tool install notebooklm-mcp-cli   # nlm + notebooklm-mcp → ~/.local/bin
+uv tool install notebooklm-mcp-cli   # Option 1
+pipx install notebooklm-mcp-cli      # Option 2: no uv needed
+pip install notebooklm-mcp-cli       # Option 3: no uv needed
+
 nlm login                            # opens a browser; sign in to Google once
 nlm login --check                    # should print "Authentication valid!"
 ```
@@ -127,7 +130,7 @@ DSH scrubs secret-looking variables (`*TOKEN*`, `*KEY*`, …) from the server's 
 | `auth_status: stale` | Run `nlm login`, then call `refresh_auth` or reload the plugin |
 | Queries time out on large notebooks | Raise `NOTEBOOKLM_QUERY_TIMEOUT` and `toolCallTimeoutMs`, or use `notebook_query_start` + `notebook_query_status` |
 | Rate-limit / quota errors | Ask the agent to call `usage_get` (rolling ~5 h window plus a weekly cap) |
-| Old server version | `uv tool upgrade notebooklm-mcp-cli`, then reload the plugin |
+| Old server version | Upgrade with the original installer: `uv tool upgrade notebooklm-mcp-cli`, `pipx upgrade notebooklm-mcp-cli` or `pip install --upgrade notebooklm-mcp-cli`, then reload the plugin |
 
 ## FAQ
 

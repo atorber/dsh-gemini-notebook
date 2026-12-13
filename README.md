@@ -37,7 +37,7 @@
 | 要求 | 说明 |
 |---|---|
 | [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) | 桌面应用或 `dsh web`（默认 profile 已含插件管理器） |
-| [`uv`](https://docs.astral.sh/uv/) | 用于安装 Python MCP 服务器 |
+| `notebooklm-mcp-cli` | 提供 `nlm` 与 `notebooklm-mcp`；支持 uv、pip、pipx 安装。仅当前插件的「安装 CLI」按钮需要 [uv](https://docs.astral.sh/uv/) |
 | Google 账号 | 能访问 [NotebookLM](https://notebooklm.google.com) |
 
 已在 Windows 上的 DSH `0.2.3-alpha.4`（`dsh web`）和 `notebooklm-mcp-cli` `0.19.2` 验证。
@@ -54,16 +54,19 @@
 
 ### 2. 一键安装 CLI 并登录（插件页账号区）
 
-在 **Plugins** 页找到本插件的 **「连接 Gemini Notebook」** 账号区：
+在 **Plugins** 页找到本插件的 **「连接 Gemini Notebook」** 账号区，点击按钮即可安装并登录，无需手动运行命令。**uv 只是当前安装按钮使用的安装工具，并非 `notebooklm-mcp-cli` 的必需依赖**；已有 pip/pipx 安装且 `nlm`、`notebooklm-mcp` 在 DSH 的 `PATH` 中时，可跳过安装，直接登录。
 
-1. **安装 CLI**：需 [uv](https://docs.astral.sh/uv/)（Windows 上通常已在 `~\.local\bin\uv.exe`）。按钮执行 `uv tool install notebooklm-mcp-cli`（`nlm` 与 `notebooklm-mcp` 装到 `~/.local/bin`），装完自动重启 MCP 服务。
+1. **安装 CLI**：当前按钮需已安装的 [uv](https://docs.astral.sh/uv/)，执行 `uv tool install notebooklm-mcp-cli`，装完自动重启 MCP 服务。
 2. **登录**：按钮运行 `nlm login` 并在账号区给出浏览器授权链接，登录一次 Google 后自动重启 MCP 服务。
 3. 账号区随后显示「已安装（版本）· 已登录」和「MCP 服务已连接（N 个工具）」。
 
-一键安装失败时的手动备选（只要 `notebooklm-mcp` 最终在 `PATH` 上即可，插件用裸命令启动，不写死路径）：
+一键安装失败或没有 uv 时的手动备选（安装命令任选其一；确保 `nlm` 与 `notebooklm-mcp` 在 DSH 的 `PATH` 中，必要时重载插件）：
 
 ```bash
-uv tool install notebooklm-mcp-cli   # nlm + notebooklm-mcp → ~/.local/bin
+uv tool install notebooklm-mcp-cli   # 方式一
+pipx install notebooklm-mcp-cli      # 方式二：无需 uv
+pip install notebooklm-mcp-cli       # 方式三：无需 uv
+
 nlm login                            # 浏览器登录一次 Google
 nlm login --check                    # 应输出 "Authentication valid!"
 ```
@@ -127,7 +130,7 @@ DSH 会从服务器环境中剔除形似密钥的变量（`*TOKEN*`、`*KEY*` �
 | `auth_status: stale` | 运行 `nlm login`，再调用 `refresh_auth` 或重载插件 |
 | 大笔记本查询超时 | 调大 `NOTEBOOKLM_QUERY_TIMEOUT` 与 `toolCallTimeoutMs`，或改用 `notebook_query_start` + `notebook_query_status` |
 | 限流 / 配额 | 让智能体调用 `usage_get`（约 5 小时滚动窗口 + 每周上限） |
-| 服务器版本过旧 | `uv tool upgrade notebooklm-mcp-cli`，然后重载插件 |
+| 服务器版本过旧 | 按原安装方式升级：`uv tool upgrade notebooklm-mcp-cli`、`pipx upgrade notebooklm-mcp-cli` 或 `pip install --upgrade notebooklm-mcp-cli`，然后重载插件 |
 
 ## 常见问题
 
