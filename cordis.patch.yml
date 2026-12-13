@@ -1,6 +1,6 @@
 - insert:
     - id: gemini-notebook
-      name: '@deepseek-ai/dsh-mcp-client'
+      name: '@deepseek-ai/dsh-mcp-manager/server'
       config:
         serverName: gemini-notebook
         transport: stdio
@@ -12,4 +12,7 @@
           NOTEBOOKLM_QUERY_TIMEOUT: '150'
         # Queries take up to 120 s by default; research/studio waits can be longer.
         toolCallTimeoutMs: 180000
-        failOnStartupError: true
+    - id: gemini-notebook-account
+      name: './src/index.js'
+      # The account section: one-click install/login for the nlm CLI, and MCP server restarts.
+      inject: ['cliAccounts', 'mcpManager']

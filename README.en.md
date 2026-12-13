@@ -28,9 +28,11 @@
 *"create a notebook about quantum computing, add these three URLs and generate a podcast"*
 and the agent does it through Gemini Notebook (formerly Google NotebookLM).
 
-It contains configuration only, with no code of its own. It uses DSH's built-in MCP client, `@deepseek-ai/dsh-mcp-client`, to start
-the `notebooklm-mcp` server over stdio. The server's tools then appear in DSH as
-`mcp__gemini-notebook__<tool>`.
+It contains one MCP server registration (DSH's built-in MCP manager starts the `notebooklm-mcp` server
+over stdio; its tools appear in DSH as `mcp__gemini-notebook__<tool>`) and a **"Connect Gemini Notebook"**
+account section on the Plugins page: one button installs the CLI with `uv tool install`, one button opens
+the browser to sign in to Google, sign-in automatically (re)starts the MCP server, and the section shows
+the server's live connection status.
 
 ## Contents
 
@@ -82,19 +84,7 @@ Tested with DeepSeek Harness `0.2.3-alpha.4` (`dsh web`) on Windows and `noteboo
 
 ## Installation
 
-### 1. Install and sign in to the MCP server
-
-```bash
-uv tool install notebooklm-mcp-cli   # installs nlm + notebooklm-mcp into ~/.local/bin
-nlm login                            # opens a browser; sign in to Google once
-nlm login --check                    # should print "Authentication valid!"
-```
-
-`uv tool install` puts both commands in `~/.local/bin` (`%USERPROFILE%\.local\bin` on Windows).
-Any other install method works as long as `notebooklm-mcp` ends up on `PATH`; the plugin starts
-the server with the plain command `notebooklm-mcp`, so no path is hard-coded.
-
-### 2. Install the DSH plugin bundle
+### 1. Install the plugin bundle
 
 **Option A: ask the DSH agent**, in a session where the agent has the `plugin_manager` tool (for example Creator mode):
 
@@ -112,6 +102,28 @@ git clone https://github.com/atorber/dsh-gemini-notebook.git
 Then ask the DSH agent: *"Install the bundle at /absolute/path/to/dsh-gemini-notebook"*.
 
 With hot reload (the default), the tools appear right away and no restart is needed.
+
+### 2. One-click install and sign-in (Plugins page account section)
+
+Find the **"Connect Gemini Notebook"** section on this plugin's **Plugins** page:
+
+1. **Install CLI**: needs [uv](https://docs.astral.sh/uv/) (on Windows usually already at `~\.local\bin\uv.exe`).
+   The button runs `uv tool install notebooklm-mcp-cli`, which installs both `nlm` and `notebooklm-mcp`
+   into `~/.local/bin` (`%USERPROFILE%\.local\bin` on Windows), then restarts the MCP server.
+2. **Log in**: the button runs `nlm login` and surfaces the browser authorization link in the section;
+   sign in to Google once, and the MCP server restarts automatically.
+3. The section then reads "Installed (version) · Logged in" and "MCP server connected (N tools)".
+
+You can also install manually (any method works as long as `notebooklm-mcp` ends up on `PATH`; the plugin
+starts the server with the plain command `notebooklm-mcp`, so no path is hard-coded):
+
+```bash
+uv tool install notebooklm-mcp-cli   # installs nlm + notebooklm-mcp into ~/.local/bin
+nlm login                            # opens a browser; sign in to Google once
+nlm login --check                    # should print "Authentication valid!"
+```
+
+After a manual install, refresh once in the account section to align its state.
 
 ### 3. Verify
 

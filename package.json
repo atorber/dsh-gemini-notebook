@@ -28,11 +28,13 @@
     "url": "https://github.com/atorber/dsh-gemini-notebook/issues"
   },
   "exports": {
+    ".": "./src/index.js",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg"
   },
   "files": [
     "cordis.patch.yml",
+    "src/index.js",
     "locale/*.json",
     "icon.svg",
     "README.md",

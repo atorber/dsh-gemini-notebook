@@ -28,8 +28,10 @@
 *「建一个关于量子计算的笔记本，把这三个链接加进去，再生成一期播客」*，
 智能体就会通过 Gemini Notebook（原 Google NotebookLM）把它做完。
 
-本插件只含配置，不含代码：它用 DSH 内置的 MCP 客户端 `@deepseek-ai/dsh-mcp-client` 以 stdio 方式启动
-`notebooklm-mcp` 服务器，服务器的工具在 DSH 中显示为 `mcp__gemini-notebook__<tool>`。
+本插件包含一行 MCP 服务注册（DSH 内置的 MCP 管理器以 stdio 方式启动 `notebooklm-mcp` 服务器，服务器的工具在
+DSH 中显示为 `mcp__gemini-notebook__<tool>`）和插件页里的 **「连接 Gemini Notebook」账号区**：
+一个按钮用 `uv tool install` 安装 CLI，一个按钮打开浏览器登录 Google，登录后自动（重新）启动 MCP 服务，
+账号区还会实时显示 MCP 服务的连接状态。
 
 ## 目录
 
@@ -78,18 +80,7 @@
 
 ## 安装
 
-### 1. 安装 MCP 服务器并登录
-
-```bash
-uv tool install notebooklm-mcp-cli   # 把 nlm 和 notebooklm-mcp 装到 ~/.local/bin
-nlm login                            # 打开浏览器，登录一次 Google
-nlm login --check                    # 应输出 "Authentication valid!"
-```
-
-`uv tool install` 会把两个命令放到 `~/.local/bin`（Windows 上是 `%USERPROFILE%\.local\bin`）。
-用其他方式安装也可以，只要 `notebooklm-mcp` 最终在 `PATH` 上即可；插件用裸命令 `notebooklm-mcp` 启动服务器，不写死任何路径。
-
-### 2. 安装 DSH 插件包
+### 1. 安装插件包
 
 **方式 A：让 DSH 智能体安装**（会话中需有 `plugin_manager` 工具，例如 Creator 模式）：
 
@@ -106,6 +97,28 @@ git clone https://github.com/atorber/dsh-gemini-notebook.git
 然后对智能体说：*「安装这个目录的 bundle：/绝对路径/dsh-gemini-notebook」*。
 
 默认开启热重载，工具会立即出现，无需重启。
+
+### 2. 一键安装 CLI 并登录（插件页账号区）
+
+在 **Plugins（插件）** 页找到本插件的 **「连接 Gemini Notebook」** 账号区：
+
+1. **安装 CLI**：需要 [uv](https://docs.astral.sh/uv/)（Windows 上通常已在 `~\.local\bin\uv.exe`）。按钮执行
+   `uv tool install notebooklm-mcp-cli`，把 `nlm` 和 `notebooklm-mcp` 两个命令装到 `~/.local/bin`
+   （Windows 上是 `%USERPROFILE%\.local\bin`），装完自动重启 MCP 服务。
+2. **登录**：按钮运行 `nlm login` 并在账号区给出浏览器授权链接，登录一次 Google 即可，随后自动重启 MCP 服务。
+3. 账号区随后显示「已安装（版本）· 已登录」和「MCP 服务已连接（N 个工具）」。
+
+也可以手动安装（只要 `notebooklm-mcp` 最终在 `PATH` 上即可，插件用裸命令 `notebooklm-mcp` 启动服务器，不写死任何路径）：
+
+```bash
+uv tool install notebooklm-mcp-cli   # 把 nlm 和 notebooklm-mcp 装到 ~/.local/bin
+nlm login                            # 打开浏览器，登录一次 Google
+nlm login --check                    # 应输出 "Authentication valid!"
+```
+
+装完后回到插件页账号区，点一次刷新即可让状态对齐。
+
+### 3. 验证（保持不变）
 
 ### 3. 验证
 
@@ -151,7 +164,7 @@ git clone https://github.com/atorber/dsh-gemini-notebook.git
 ```yaml
 - insert:
     - id: gemini-notebook
-      name: '@deepseek-ai/dsh-mcp-client'
+      name: '@deepseek-ai/dsh-mcp-manager/server'
       config:
         serverName: gemini-notebook
         transport: stdio
@@ -161,7 +174,8 @@ git clone https://github.com/atorber/dsh-gemini-notebook.git
           NOTEBOOKLM_HL: en
           NOTEBOOKLM_QUERY_TIMEOUT: '150'
         toolCallTimeoutMs: 180000
-        failOnStartupError: true
+    - id: gemini-notebook-account
+      name: './src/index.js'      # 插件页账号区：一键安装/登录/重启 MCP 服务
 ```
 
 常见改动：
@@ -214,9 +228,10 @@ DSH 会从服务器环境中剔除看起来像密钥的变量（`*TOKEN*`、`*KE
 
 ```
 DeepSeek Harness 智能体
-   └─ @deepseek-ai/dsh-mcp-client  （本 bundle 的 cordis.patch.yml 插入的行 "gemini-notebook"）
+   └─ @deepseek-ai/dsh-mcp-manager/server  （本 bundle 的 cordis.patch.yml 插入的行 "gemini-notebook"）
         └─ stdio ─► notebooklm-mcp  （Python，notebooklm-mcp-cli）
                       └─ HTTPS ─► Gemini Notebook / NotebookLM（你的 Google 会话）
+   └─ gemini-notebook-account  （行 gemini-notebook-account：插件页账号区，装/登录后重启上面的服务）
 ```
 
 仓库结构：
@@ -224,7 +239,8 @@ DeepSeek Harness 智能体
 | 文件 | 作用 |
 |---|---|
 | `package.json` | bundle 清单（`dsh.bundle.patch`） |
-| `cordis.patch.yml` | 插入 MCP 客户端行 |
+| `cordis.patch.yml` | 插入 MCP 服务行与账号区行 |
+| `src/index.js` | 插件页账号区：一键安装 `nlm`、浏览器登录、重启并监控 MCP 服务 |
 | `locale/*.json` | DSH 插件管理器里显示的名称和简介 |
 | `icon.svg` | 插件图标 —— Gemini Notebook 官方标志（仅图形部分，重新裁成方形） |
 | `README.md` | 中文说明（默认） |
