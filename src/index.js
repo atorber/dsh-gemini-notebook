@@ -390,11 +390,12 @@ async function findPython(signal) {
 }
 
 /** Run a non-account executable without routing it through the registered nlm command. */
-async function runExecutable(executable, args, signal) {
+async function runExecutable(executable, args, signal, env) {
   const handle = ctxLocal.subprocess.spawn({
     argv: [executable, ...args], cwd: homedir(),
     stdio: { stdin: 'ignore', stdout: { maxBytes: 1024 * 1024 }, stderr: { maxBytes: 1024 * 1024 } },
     graceMs: 1000, signal,
+    ...env === undefined ? {} : { env },
   })
   try {
     const result = await handle.done
@@ -409,6 +410,21 @@ async function runExecutable(executable, args, signal) {
 const outputDetail = (result) => {
   const detail = result.stderr?.trim() || result.stdout?.trim()
   return detail === '' ? '' : `: ${detail.slice(-2000)}`
+}
+
+/**
+ * Environment overrides for the `nlm` child. DSH's proxy overlay always adds the loopback entries
+ * `localhost,127.0.0.1,::1,[::1]` to `NO_PROXY`, and this CLI's Python HTTP client parses the
+ * bracketed entry as a port (`InvalidURL: Invalid port: ':1]'`), which turns a valid login into
+ * "not logged in". Drop the bracketed entries and keep the rest of the bypass list and the proxies.
+ * @returns the override, or `undefined` when there is nothing to drop.
+ */
+function cliEnv() {
+  const raw = process.env.NO_PROXY ?? process.env.no_proxy
+  if (raw === undefined) return undefined
+  const cleaned = raw.split(',').map(entry => entry.trim()).filter(entry => entry !== '' && !entry.startsWith('[')).join(',')
+  if (cleaned === raw) return undefined
+  return { NO_PROXY: cleaned, no_proxy: cleaned }
 }
 
 async function resolveOptional(command, signal) {
@@ -451,13 +467,14 @@ async function check(control, signal) {
     control.publish({ ...account, lastError: 'nlm is not installed' })
     return
   }
-  const version = await control.run('check', ['--version'], signal)
+  const env = cliEnv()
+  const version = await runExecutable(executablePath, ['--version'], signal, env)
   if (version.exitCode !== 0) {
     control.publish({ ...account, lastError: `nlm --version failed with exit code ${String(version.exitCode)}` })
     return
   }
   account.version = version.stdout.trim()
-  const auth = await control.run('check', ['login', '--check'], signal)
+  const auth = await runExecutable(executablePath, ['login', '--check'], signal, env)
   account.authenticated = auth.exitCode === 0
   control.publish({ ...account, lastError: '' })
 }
