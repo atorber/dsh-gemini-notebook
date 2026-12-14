@@ -273,7 +273,9 @@ export function apply(ctx) {
       if (!current.installed) {
         buttons.push({ label: text('install.label'), command: { kind: 'start', operation: 'install' }, variant: 'primary' })
       } else {
-        buttons.push({ label: text('login.label'), command: { kind: 'start', operation: 'login' }, variant: current.authenticated ? 'ghost' : 'primary' })
+        if (!current.authenticated) {
+          buttons.push({ label: text('login.label'), command: { kind: 'start', operation: 'login' }, variant: 'primary' })
+        }
         buttons.push({
           label: text('uninstall.label'),
           command: { kind: 'start', operation: 'uninstall' },
