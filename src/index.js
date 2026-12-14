@@ -26,10 +26,14 @@
 import { accessSync, constants, mkdirSync, rmSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { delimiter, join } from 'node:path'
-import { dshPath } from '@deepseek-ai/dsh-home-paths'
 
-/** A private, stable install directory kept beside this plugin's user data. */
-const installRoot = () => dshPath('dsh-gemini-notebook')
+/**
+ * A private, stable install directory kept beside this plugin's user data.
+ * Resolved from the DSH home directory: `DSH_HOME` when the Harness sets it, otherwise `~/.dsh`,
+ * so the venv lands where every DSH profile already keeps its data and the static MCP launcher in
+ * `cordis.patch.yml` (which reads the same variable) can find it.
+ */
+const installRoot = () => join(process.env.DSH_HOME || join(homedir(), '.dsh'), 'dsh-gemini-notebook')
 
 /** Scripts directory for a Python virtual environment. */
 const scriptsDir = () => join(installRoot(), 'venv', process.platform === 'win32' ? 'Scripts' : 'bin')
