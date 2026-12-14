@@ -1,7 +1,6 @@
 {
   "name": "dsh-gemini-notebook",
   "version": "1.0.0",
-  "private": true,
   "type": "module",
   "description": "DeepSeek Harness (DSH) plugin bundle: Gemini Notebook / Google NotebookLM MCP server (notebooklm-mcp-cli) with 55 tools for notebooks, sources, research, Studio artifacts, notes, sharing and downloads.",
   "keywords": [
