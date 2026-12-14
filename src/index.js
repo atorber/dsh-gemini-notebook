@@ -15,8 +15,10 @@
  *    `node -e` launcher, so the row stays editable and the server is restartable from the management surface.
  *    This plugin never registers the server itself, because the static row already owns that name.
  *
- * The `nlm` executable is resolved at activation from this plugin's private environment first, then the PATH.
- * Python and `uv` are resolved the same way, so a machine without either reports it from the `install` failure text.
+ * The `nlm` executable is resolved from this plugin's private environment first, then the PATH; every
+ * check resolves it again so a CLI installed elsewhere (for example a global `pip install`) counts as
+ * installed. Python and `uv` are resolved the same way, so a machine without either reports it from
+ * the `install` failure text.
  *
  * Function plugin (named exports, no default export).
  *
@@ -79,16 +81,25 @@ const account = {
   lastError: '',
 }
 
+/**
+ * Resolve the CLI again: the private environment first, then PATH.
+ * @returns whether an `nlm` executable exists now.
+ */
+function locateCli() {
+  executablePath = resolveExecutablePath('nlm', privateExecutable('nlm'))
+  return executableExists(executablePath)
+}
+
 /** Refresh `installed` from the filesystem. */
 function refreshInstalled() {
-  account.executable = nlmExecutable()
-  account.installed = executableExists(account.executable)
+  account.installed = locateCli()
+  account.executable = executablePath
 }
 
 /** The `nlm` executable as resolved at activation. */
 const nlmExecutable = () => executablePath
 
-/** Resolve the CLI to the private environment; install refreshes it after creating the venv. */
+/** Where the CLI was last found; `locateCli` refreshes it, install points it at the private venv. */
 let executablePath = resolveExecutablePath('nlm', privateExecutable('nlm'))
 
 /** The managed MCP server this account restarts; the row in `cordis.patch.yml` uses the same name. */
@@ -203,7 +214,7 @@ let ctxLocal
  */
 export function apply(ctx) {
   ctxLocal = ctx
-  if (executableExists(privateExecutable('nlm'))) executablePath = privateExecutable('nlm')
+  locateCli()
 
   const registration = {
     name: 'gemini-notebook',
@@ -212,10 +223,9 @@ export function apply(ctx) {
     prepare: {
       phase: 'installing',
       unprepared: { installed: false, executable: '', version: '', authenticated: false, server: 'unknown', lastError: '' },
-      ready: () => executableExists(privateExecutable('nlm')),
+      ready: () => locateCli(),
       async run() {
-        if (!executableExists(privateExecutable('nlm'))) throw new Error('NotebookLM CLI is not installed. Use the Install button on the Plugins page.')
-        executablePath = privateExecutable('nlm')
+        if (!locateCli()) throw new Error('NotebookLM CLI is not installed. Use the Install button on the Plugins page.')
       },
     },
     account,
@@ -427,10 +437,9 @@ async function login(control, signal) {
 async function uninstall(control, signal) {
   control.stage('uninstalling')
   rmSync(join(installRoot(), 'venv'), { recursive: true, force: true })
-  account.installed = false
   account.authenticated = false
   account.version = ''
-  executablePath = resolveExecutablePath('nlm', privateExecutable('nlm'))
+  refreshInstalled()
   control.publish({ ...account })
 }
 
