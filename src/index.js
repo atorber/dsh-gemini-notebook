@@ -141,6 +141,7 @@ const dictionaries = {
     'failure.login': 'The login failed or was closed before it finished. Run it again.',
     'failure.check': 'The CLI check failed. Reinstall it with the install button.',
     'failure.uninstall': 'The uninstall failed.',
+    'note.last-error': 'Last error: {detail}',
   },
   zh: {
     'title': '连接 Gemini Notebook',
@@ -176,6 +177,7 @@ const dictionaries = {
     'failure.login': '登录失败或未完成就关闭了，请重试。',
     'failure.check': 'CLI 检查失败，请用安装按钮重装。',
     'failure.uninstall': '卸载失败。',
+    'note.last-error': '上次错误：{detail}',
   },
 }
 
@@ -285,6 +287,9 @@ export function apply(ctx) {
         notes.push({ text: text('server.connecting') })
       } else if (current.server === 'failed') {
         notes.push({ text: text('server.failed') })
+      }
+      if (current.lastError !== undefined && current.lastError !== '') {
+        notes.push({ text: text('note.last-error', { detail: current.lastError }) })
       }
       if (current.installed && current.authenticated && current.server === 'connected') {
         return {
@@ -468,13 +473,19 @@ async function check(control, signal) {
     return
   }
   const env = cliEnv()
-  const version = await runExecutable(executablePath, ['--version'], signal, env)
-  if (version.exitCode !== 0) {
-    control.publish({ ...account, lastError: `nlm --version failed with exit code ${String(version.exitCode)}` })
-    return
+  try {
+    const version = await runExecutable(executablePath, ['--version'], signal, env)
+    if (version.exitCode !== 0) {
+      control.publish({ ...account, lastError: `nlm --version failed with exit code ${String(version.exitCode)}` })
+      return
+    }
+    account.version = version.stdout.trim()
+    const auth = await runExecutable(executablePath, ['login', '--check'], signal, env)
+    account.authenticated = auth.exitCode === 0
+    control.publish({ ...account, lastError: '' })
+  } catch (error) {
+    signal.throwIfAborted()
+    control.publish({ ...account, lastError: String(error) })
+    throw error
   }
-  account.version = version.stdout.trim()
-  const auth = await runExecutable(executablePath, ['login', '--check'], signal, env)
-  account.authenticated = auth.exitCode === 0
-  control.publish({ ...account, lastError: '' })
 }

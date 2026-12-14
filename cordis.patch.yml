@@ -19,4 +19,4 @@
     - id: gemini-notebook-account
       name: './src/index.js'
       # The account section: one-click install/login for the nlm CLI, and MCP server restarts.
-      inject: ['cliAccounts', 'mcpManager']
+      inject: ['cliAccounts', 'mcpManager', 'subprocess']
